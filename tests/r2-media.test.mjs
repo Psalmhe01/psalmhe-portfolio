@@ -9,7 +9,7 @@ import { createMediaActions, processDeletion } from "../server/media.mjs";
 import { rewriteGalleryMedia } from "../server/migration.mjs";
 import { photoRoot, storePhoto, uploadKey, variants } from "../server/photos.mjs";
 import { createR2 } from "../server/r2.mjs";
-import { encryptGallery, newGalleryKey, unlockGallery } from "../src/galleryCrypto.js";
+import { encryptGallery, newGalleryKey, unlockGallery } from "../src/galleryCrypto.mjs";
 
 const password = "photo-test-password";
 const otherId = "2".repeat(32);

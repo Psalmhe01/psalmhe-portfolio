@@ -2,6 +2,7 @@ import { applicationDefault, cert, getApps, initializeApp } from "firebase-admin
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { isAdminUser } from "../src/adminAccess.js";
+import { encryptGallery } from "../src/galleryCrypto.mjs";
 
 export function firebaseServices() {
   const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -28,7 +29,6 @@ export function galleryQuery(db, slug) {
 }
 
 export async function publishGallery(transaction, reference, gallery) {
-  const { encryptGallery } = await import("../src/galleryCrypto.js");
   const next = { ...gallery, slug: reference.id, revision: (gallery.revision || 0) + 1 };
   if (next.access) {
     const share = await encryptGallery(next, next.access);

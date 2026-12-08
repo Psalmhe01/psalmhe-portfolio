@@ -1,7 +1,7 @@
 import { doc, getDoc, runTransaction, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { isAdminUser } from "./adminAccess";
-import { newGalleryKey, encryptGallery, unlockGallery } from "./galleryCrypto";
+import { newGalleryKey, encryptGallery, unlockGallery } from "./galleryCrypto.mjs";
 import { mediaRequest, useR2Uploads } from "./mediaClient";
 function admin() { if (!isAdminUser(auth.currentUser)) throw Error("Photographer access required."); }
 function slugValue(slug) { if (!/^[a-z0-9][a-z0-9-]{0,98}$/.test(slug || "")) throw Error("Invalid gallery link."); return slug; }

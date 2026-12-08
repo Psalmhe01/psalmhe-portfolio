@@ -66,7 +66,11 @@ export default {
     } catch (error) {
       if (mediaErrorType && error instanceof mediaErrorType) return response({ error: error.message }, error.status);
       // Storage SDK errors can include object paths. Keep request data and credentials out of logs.
-      console.error("Gallery media request failed", error.name, error.$metadata?.httpStatusCode);
+      const action = ["start", "finish", "display", "downloads", "delete-photo", "delete-gallery"].includes(body.action)
+        ? body.action : "unknown";
+      const code = typeof error.code === "number" ||
+        (typeof error.code === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code)) ? error.code : undefined;
+      console.error("Gallery media request failed", { action, code, name: error.name, status: error.$metadata?.httpStatusCode });
       return response({ error: "Media is temporarily unavailable. Please retry." }, 503);
     }
   },

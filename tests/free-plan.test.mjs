@@ -1,7 +1,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newGalleryKey, encryptGallery, decryptGallery } from "../src/galleryCrypto.js";
+import { newGalleryKey, encryptGallery, decryptGallery } from "../src/galleryCrypto.mjs";
 import { sessionDate } from "../src/bookingSchedule.js";
 test("gallery encryption hides PII, password material, and photo URLs; only the right password unlocks", async () => {
   const password="a long random test password";
