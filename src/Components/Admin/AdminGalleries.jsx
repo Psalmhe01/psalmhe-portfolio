@@ -1,4 +1,5 @@
-import { setGalleryPassword } from "../../galleryStore";
+import { renameGalleryRecord, setGalleryPassword } from "../../galleryStore";
+import { SLUG_PATTERN } from "../../mediaSchema.mjs";
 import { useState, useEffect } from "react";
 import { useAuth } from "../../Context/AuthContext.jsx";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +7,7 @@ import {
   useAllGalleries,
   createGallery,
   deleteGallery,
+  slugify,
 } from "../../Hooks/useGallery.js";
 import UploadWidget from "../UploadWidget.jsx";
 import {
@@ -56,6 +58,9 @@ export default function AdminGalleries() {
   const [activeUpload, setActiveUpload] = useState(null);
   const [copiedSlug, setCopiedSlug] = useState("");
   const [editingGallery, setEditingGallery] = useState(null);
+  const [renaming, setRenaming] = useState(null);
+  const [renameError, setRenameError] = useState("");
+  const [renameSaving, setRenameSaving] = useState(false);
   const [passwordGallery, setPasswordGallery] = useState(null);
   const [newPassword, setNewPassword] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
@@ -70,6 +75,25 @@ export default function AdminGalleries() {
     } catch (err) {
       notifications.show({ message: err.message, color: "red" });
     } finally { setPasswordSaving(false); }
+  };
+
+  const openRename = gallery => {
+    setRenameError("");
+    setRenaming({ source: gallery.slug, name: gallery.name, slug: gallery.slug, customSlug: false });
+  };
+  const saveRename = async () => {
+    if (renameSaving || !renaming) return;
+    setRenameSaving(true);
+    setRenameError("");
+    try {
+      await renameGalleryRecord(renaming.source, renaming.name, renaming.slug.trim());
+      setRenaming(null);
+      notifications.show({ message: "Gallery renamed.", color: "green", icon: <IconCheck size={16} /> });
+    } catch (err) {
+      setRenameError(err.message);
+    } finally {
+      setRenameSaving(false);
+    }
   };
 
   useEffect(() => {
@@ -233,6 +257,7 @@ export default function AdminGalleries() {
                       </Stack>
 
                       <Group gap="xs" wrap="wrap">
+                        <Button size="compact-xs" variant="subtle" onClick={() => openRename(g)}>Rename</Button>
                         <Button size="compact-xs" variant="subtle" onClick={() => { setPasswordGallery(g); setNewPassword(""); }}>Password</Button>
                         <Tooltip label="Edit Design">
                           <ActionIcon
@@ -318,6 +343,32 @@ export default function AdminGalleries() {
           </Stack>
         </AppShell.Main>
       </AppShell>
+
+      <Modal opened={Boolean(renaming)} onClose={() => { if (!renameSaving) setRenaming(null); }}
+        title="Rename Gallery" closeOnEscape={!renameSaving} closeOnClickOutside={!renameSaving} centered>
+        {renaming && <form onSubmit={event => { event.preventDefault(); void saveRename(); }}>
+          <Stack gap="sm">
+            <TextInput label="Gallery name" required maxLength={99} disabled={renameSaving} value={renaming.name}
+              onChange={event => {
+                const name = event.currentTarget.value;
+                setRenaming(current => ({ ...current, name, slug: current.customSlug ? current.slug : slugify(name) }));
+              }} />
+            <TextInput label="Share link path" required maxLength={99} disabled={renameSaving} value={renaming.slug}
+              onChange={event => {
+                const slug = event.currentTarget.value.toLowerCase();
+                setRenaming(current => ({ ...current, slug, customSlug: true }));
+              }} />
+            <Code>/gallery/{renaming.slug.trim()}</Code>
+            {renaming.slug.trim() !== renaming.source && <Text size="sm" c="dimmed">The old link will forward to the new one.</Text>}
+            {renameError && <Alert color="red" role="alert">{renameError}</Alert>}
+            <Group justify="flex-end">
+              <Button type="button" variant="subtle" color="gray" disabled={renameSaving} onClick={() => setRenaming(null)}>Cancel</Button>
+              <Button type="submit" loading={renameSaving}
+                disabled={!renaming.name.trim() || !SLUG_PATTERN.test(renaming.slug.trim())}>Save Rename</Button>
+            </Group>
+          </Stack>
+        </form>}
+      </Modal>
 
       <Modal opened={Boolean(passwordGallery)} onClose={() => setPasswordGallery(null)} title="Change Gallery Password" centered>
         <Stack>

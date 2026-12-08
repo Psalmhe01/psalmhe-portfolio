@@ -3,13 +3,25 @@ import { db, auth } from "./firebase";
 import { isAdminUser } from "./adminAccess";
 import { newGalleryKey, encryptGallery, unlockGallery } from "./galleryCrypto.mjs";
 import { mediaRequest, useR2Uploads } from "./mediaClient";
+import { SLUG_PATTERN } from "./mediaSchema.mjs";
 function admin() { if (!isAdminUser(auth.currentUser)) throw Error("Photographer access required."); }
-function slugValue(slug) { if (!/^[a-z0-9][a-z0-9-]{0,98}$/.test(slug || "")) throw Error("Invalid gallery link."); return slug; }
+function slugValue(slug) { if (!SLUG_PATTERN.test(slug || "")) throw Error("Invalid gallery link."); return slug; }
+function redirectTarget(slug, share) {
+  const target = share?.redirectTo;
+  return target !== slug && SLUG_PATTERN.test(target || "") ? target : null;
+}
+export async function getGalleryRedirect(slug) {
+  slugValue(slug);
+  const share = await getDoc(doc(db, "galleryShares", slug));
+  return redirectTarget(slug, share.data());
+}
 export async function openGallery(slug, password) {
   slugValue(slug);
   const snapshot = await getDoc(doc(db, "galleryShares", slug));
   if (!snapshot.exists()) throw Error("Unable to unlock. Check the password or contact the photographer.");
-  return unlockGallery(slug, password, snapshot.data());
+  const share = snapshot.data();
+  const target = redirectTarget(slug, share);
+  return target ? { redirectTo: target } : unlockGallery(slug, password, share);
 }
 export async function createGalleryRecord({ slug, name, clientEmail, password }) {
   admin(); slugValue(slug);
@@ -51,6 +63,10 @@ export async function updateGalleryRecord(slug, updates) {
   if (Object.keys(updates).some(key => !allowed.includes(key))) throw Error("Invalid gallery update.");
   await changeGallery(slug, gallery => ({ ...gallery, ...updates }));
 }
+export async function renameGalleryRecord(slug, name, newSlug) {
+  admin(); slugValue(slug); slugValue(newSlug);
+  return mediaRequest("rename-gallery", slug, { name, newSlug }, { admin: true });
+}
 export async function addGalleryPhotos(slug, photos) {
   await changeGallery(slug, gallery => ({ ...gallery,
     photos: [...(gallery.photos || []), ...photos.filter(photo => !(gallery.photos || []).some(old => old.publicId === photo.publicId))] }));
@@ -67,7 +83,8 @@ export async function removeGalleryPhoto(slug, publicId) {
 }
 export async function removeGallery(slug) {
   admin(); slugValue(slug);
-  if (useR2Uploads || (await getDoc(doc(db, "galleries", slug))).data()?.photos?.some(photo => photo.mediaId)) {
+  const gallery = useR2Uploads ? null : (await getDoc(doc(db, "galleries", slug))).data();
+  if (useR2Uploads || gallery?.aliasSlugs?.length || gallery?.photos?.some(photo => photo.mediaId)) {
     return mediaRequest("delete-gallery", slug, {}, { admin: true });
   }
   const batch = writeBatch(db);

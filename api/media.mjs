@@ -66,7 +66,7 @@ export default {
     } catch (error) {
       if (mediaErrorType && error instanceof mediaErrorType) return response({ error: error.message }, error.status);
       // Storage SDK errors can include object paths. Keep request data and credentials out of logs.
-      const action = ["start", "finish", "display", "downloads", "delete-photo", "delete-gallery"].includes(body.action)
+      const action = ["start", "finish", "display", "downloads", "rename-gallery", "delete-photo", "delete-gallery"].includes(body.action)
         ? body.action : "unknown";
       const code = typeof error.code === "number" ||
         (typeof error.code === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(error.code)) ? error.code : undefined;

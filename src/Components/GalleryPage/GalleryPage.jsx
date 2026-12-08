@@ -2,7 +2,7 @@
 
 import { isAdminUser } from "../../adminAccess";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { useGallery } from "../../Hooks/useGallery.js";
 import { makeDownloadResolver } from "../../mediaClient";
 import {
@@ -36,7 +36,7 @@ const EMPTY_PHOTOS = [];
 export default function GalleryPage({ isAdmin = false }) {
   const { slug } = useParams();
   const { user } = useAuth();
-  const { gallery, loading, error, updateGallery, deletePhoto, unlock, access, mediaError, mediaLoading, retryMedia } =
+  const { gallery, loading, error, updateGallery, deletePhoto, unlock, access, mediaError, mediaLoading, retryMedia, redirectTo } =
     useGallery(slug, isAdmin && isAdminUser(user));
 
   const [passwordInput, setPasswordInput] = useState("");
@@ -186,6 +186,8 @@ export default function GalleryPage({ isAdmin = false }) {
   };
 
   // ── Loading / Error ────────────────────────────────
+
+  if (redirectTo) return <Navigate replace to={`${isAdmin ? "/admin" : ""}/gallery/${redirectTo}`} />;
 
   if (loading) {
     return (

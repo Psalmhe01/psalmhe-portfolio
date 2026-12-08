@@ -41,7 +41,7 @@ function checkCommands() {
 }
 
 async function galleries() {
-  return (await db.collection("galleries").get()).docs;
+  return (await db.collection("galleries").get()).docs.filter(snapshot => !snapshot.data().redirectTo);
 }
 
 function legacyPhotos(snapshot) {

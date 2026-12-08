@@ -148,6 +148,39 @@ test("private upload, access, encryption and deletion work with Firestore transa
   assert.equal(await rewriteGalleryMedia(db, beforeCutover, { rollback: true }), 1);
   assert.deepEqual((await ref.get()).data().photos.map(photo => photo.mediaId || photo.publicId), ["legacy", id]);
 
+  const renamedSlug = `${slug}-renamed`;
+  const renamedRef = db.collection("galleries").doc(renamedSlug);
+  const renamedShare = db.collection("galleryShares").doc(renamedSlug);
+  const backups = db.collection("mediaMigrationBackups");
+  await backups.doc(slug).set({ originals: { [id]: legacy } });
+  const pending = await media(start, admin);
+  objects.set(pending.url, { bytes, type: "image/jpeg" });
+  const rename = { action: "rename-gallery", slug, name: "Renamed Test Gallery", newSlug: renamedSlug };
+  await assert.rejects(media(rename), { status: 403 });
+  await assert.rejects(media({ ...rename, newSlug: "occupied/link" }, admin), { status: 400 });
+  await renamedRef.create({ slug: renamedSlug, name: "Already occupied" });
+  await assert.rejects(media(rename, admin), { status: 409 });
+  await renamedRef.delete();
+
+  assert.deepEqual(await media(rename, admin), { slug: renamedSlug });
+  assert.deepEqual((await ref.get()).data(), { redirectTo: renamedSlug });
+  assert.deepEqual((await shareRef.get()).data(), { redirectTo: renamedSlug });
+  assert.deepEqual((await backups.doc(renamedSlug).get()).data().originals, { [id]: legacy });
+  assert.equal((await backups.doc(slug).get()).exists, false);
+  assert.deepEqual(await media({ action: "finish", slug, id: pending.id }, admin), { saved: true });
+  const renamed = (await unlockGallery(renamedSlug, password, (await renamedShare.get()).data())).gallery;
+  assert.equal(renamed.name, "Renamed Test Gallery");
+  assert.equal(renamed.coverPhotoId, "legacy");
+  assert.deepEqual(renamed.photos.map(photo => photo.publicId), ["legacy", id, pending.id]);
+  const fromOldLink = await media({ action: "display", slug, galleryKey: access.key });
+  assert.equal(Object.keys(fromOldLink.urls).length, 2);
+
+  assert.deepEqual(await media({ ...rename, slug: renamedSlug, newSlug: slug }, admin), { slug });
+  assert.deepEqual((await renamedRef.get()).data(), { redirectTo: slug });
+  assert.equal((await backups.doc(slug).get()).exists, true);
+  await media({ action: "delete-photo", slug, photoId: pending.id }, admin);
+  await db.collection("mediaUploads").doc(pending.id).delete();
+
   await assert.rejects(media({ action: "delete-photo", slug, photoId: id, galleryKey: access.key }), { status: 403 });
   failDelete = true;
   await media({ action: "delete-photo", slug, photoId: id }, admin);
@@ -161,5 +194,7 @@ test("private upload, access, encryption and deletion work with Firestore transa
   await media({ action: "delete-gallery", slug }, admin);
   assert.equal((await ref.get()).exists, false);
   assert.equal((await shareRef.get()).exists, false);
+  assert.equal((await renamedRef.get()).exists, false);
+  assert.equal((await renamedShare.get()).exists, false);
   await db.collection("mediaUploads").doc(id).delete();
 });
