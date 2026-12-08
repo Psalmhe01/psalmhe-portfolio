@@ -42,6 +42,8 @@ node --env-file=.env.r2 scripts/migrate-media.mjs verify
 
 The script copies homepage and site imagery plus the ordered photos in the existing public collections into the portfolio bucket. It copies Firestore-referenced client photos into the private bucket. It verifies original and derivative bytes against SHA-256 hashes, then checks the content types and attachment headers. The journal allows retry after a partial run. Leave the original Cloudinary assets and settings available throughout verification.
 
+After a partial private copy, run `node --env-file=.env.r2 scripts/migrate-media.mjs copy --scope private --apply --pending-only` to retry the remaining photos. Run verification for the entire private scope before cutover.
+
 ## Preview and cut over
 
 1. Deploy a Vercel preview with `VITE_R2_UPLOADS=true`. To use same-origin public delivery, set `VITE_R2_PUBLIC_MEDIA=true`. To use a public R2 domain, set `VITE_R2_PUBLIC_BASE_URL=https://your-media-domain` instead. Run the public verify command with that variable populated to check the public host.

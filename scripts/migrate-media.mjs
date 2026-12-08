@@ -12,7 +12,7 @@ import { MAX_PHOTO_BYTES, MEDIA_ID_PATTERN } from "../src/mediaSchema.mjs";
 
 const { values, positionals: [command, ...extra] } = parseArgs({ allowPositionals: true, options: {
   scope: { type: "string", default: "all" }, journal: { type: "string", default: ".r2-migration.json" },
-  apply: { type: "boolean" },
+  apply: { type: "boolean" }, "pending-only": { type: "boolean" },
 } });
 
 const actions = ["inventory", "copy", "verify", "cutover", "rollback", "cleanup"];
@@ -26,7 +26,10 @@ let db;
 
 function checkCommands() {
   if (extra.length || !actions.includes(command) || !["public", "private", "all"].includes(values.scope)) {
-    throw new Error("Usage: migrate-media <inventory|copy|verify|cutover|rollback|cleanup> [--scope public|private|all] [--journal FILE] [--apply]");
+    throw new Error("Usage: migrate-media <inventory|copy|verify|cutover|rollback|cleanup> [--scope public|private|all] [--journal FILE] [--apply] [--pending-only]");
+  }
+  if (values["pending-only"] && (command !== "copy" || values.scope !== "private")) {
+    throw new Error("--pending-only applies to private copy only. Use verify to check all recorded copies.");
   }
   if (["copy", "cutover", "rollback", "cleanup"].includes(command) && !values.apply) {
     throw new Error(`${command} writes data. Run inventory first and pass --apply to proceed.`);
@@ -239,7 +242,13 @@ async function main() {
   const journal = command === "rollback" ? null : await loadJournal();
   if (command === "copy") {
     if (includePublic) await copyPublic(journal);
-    if (includePrivate) await copyPhotos(galleryCandidates(await galleries()), privateBucket, "private", journal);
+    if (includePrivate) {
+      const candidates = galleryCandidates(await galleries());
+      const items = values["pending-only"]
+        ? candidates.filter(item => journal.private[item.root]?.source !== sha256(item.url))
+        : candidates;
+      await copyPhotos(items, privateBucket, "private", journal);
+    }
   } else if (command === "verify") {
     if (includePublic) await verifyPublic(journal);
     if (includePrivate) await verifyPrivate(await galleries(), journal);
