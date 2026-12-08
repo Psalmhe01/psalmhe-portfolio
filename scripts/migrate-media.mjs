@@ -85,29 +85,48 @@ async function verifyPhoto(bucket, root, recorded) {
   }));
 }
 
-async function copyPhotos(items, bucket, scope, journal) {
-  let completed = 0;
-  for (const item of items) {
-    const recorded = journal[scope][item.root];
-    if (recorded?.source === sha256(item.url)) {
-      try {
-        await verifyPhoto(bucket, item.root, recorded);
-        completed++;
-        continue;
-      } catch {
-        // Repair missing or incorrect objects before opening them to readers.
-      }
+const COPY_BATCH_SIZE = 4;
+
+async function copyPhoto(item, bucket, scope, journal) {
+  const source = sha256(item.url);
+  const recorded = journal[scope][item.root];
+  if (recorded?.source === source) {
+    try {
+      await verifyPhoto(bucket, item.root, recorded);
+      return null;
+    } catch {
+      // Repair missing or incorrect objects before opening them to readers.
     }
-    const original = await downloadCloudinary(item);
-    const result = await storePhoto(storage, bucket, item.root, { ...original, isPublic: scope === "public" });
-    const next = { ...result, type: item.type, source: sha256(item.url) };
-    await verifyPhoto(bucket, item.root, next);
-    journal[scope][item.root] = next;
-    await saveJournal(journal);
-    completed++;
-    if (completed % 10 === 0) console.log(`${scope}: checked ${completed}/${items.length}`);
   }
-  console.log(`${scope}: ${completed} photos copied or verified`);
+  const original = await downloadCloudinary(item);
+  const result = await storePhoto(storage, bucket, item.root, { ...original, isPublic: scope === "public" });
+  const next = { ...result, type: item.type, source };
+  await verifyPhoto(bucket, item.root, next);
+  return next;
+}
+
+async function copyPhotos(items, bucket, scope, journal) {
+  const failures = [];
+  for (let offset = 0; offset < items.length; offset += COPY_BATCH_SIZE) {
+    const batch = items.slice(offset, offset + COPY_BATCH_SIZE);
+    const results = await Promise.allSettled(batch.map(item => copyPhoto(item, bucket, scope, journal)));
+    let checkpointChanged = false;
+    results.forEach((result, index) => {
+      if (result.status === "rejected") {
+        failures.push(result.reason);
+      } else if (result.value) {
+        journal[scope][batch[index].root] = result.value;
+        checkpointChanged = true;
+      }
+    });
+    if (checkpointChanged) await saveJournal(journal);
+    const checked = offset + batch.length;
+    if (checked % 20 === 0) console.log(`${scope}: checked ${checked}/${items.length}`);
+  }
+  if (failures.length > 0) {
+    throw new Error(`${scope}: ${failures.length} photos failed verification or copy. ${failures[0].message}`, { cause: failures[0] });
+  }
+  console.log(`${scope}: ${items.length} photos copied or verified`);
 }
 
 async function copyPublic(journal) {
@@ -164,7 +183,10 @@ async function verifyPrivate(snapshots, journal) {
       if (photo.mediaId && journal.private[root]) roots.add(root);
     }
   }
-  for (const root of roots) await verifyPhoto(privateBucket, root, journal.private[root]);
+  const paths = [...roots];
+  for (let offset = 0; offset < paths.length; offset += COPY_BATCH_SIZE) {
+    await Promise.all(paths.slice(offset, offset + COPY_BATCH_SIZE).map(root => verifyPhoto(privateBucket, root, journal.private[root])));
+  }
   console.log(`private: verified ${roots.size} gallery photos`);
   return roots;
 }
