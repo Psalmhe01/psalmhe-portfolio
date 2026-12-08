@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import test from "node:test";
 import sharp from "sharp";
@@ -12,6 +13,13 @@ import { encryptGallery, newGalleryKey, unlockGallery } from "../src/galleryCryp
 
 const password = "photo-test-password";
 const otherId = "2".repeat(32);
+
+test("Vercel can load the Firebase media server with require(ESM) disabled", () => {
+  const module = new URL("../server/media.mjs", import.meta.url);
+  assert.doesNotThrow(() => execFileSync(process.execPath, [
+    "--no-experimental-require-module", "--input-type=module", "--eval", "await import(process.argv[1])", module.href,
+  ], { stdio: "pipe" }));
+});
 
 test("large originals remain byte-for-byte identical, and WebP variants have the planned widths", async () => {
   const width = 2000;

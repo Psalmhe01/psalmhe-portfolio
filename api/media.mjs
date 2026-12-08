@@ -1,10 +1,9 @@
-import { firebaseServices, isPhotographer } from "../server/firebase.mjs";
-import { createMediaActions, MediaError } from "../server/media.mjs";
 import { createR2 } from "../server/r2.mjs";
 import { SLUG_PATTERN } from "../src/mediaSchema.mjs";
 import { PORTFOLIO_TAGS, PUBLIC_IMAGES, manifestKey, staticRoot } from "../src/publicMedia.mjs";
 
 let actions;
+let mediaErrorType;
 let publicStorage;
 const response = (body, status = 200) => Response.json(body, {
   status, headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },
@@ -53,6 +52,10 @@ export default {
 
     try {
       if (!actions) {
+        const [{ firebaseServices, isPhotographer }, { createMediaActions, MediaError }] = await Promise.all([
+          import("../server/firebase.mjs"), import("../server/media.mjs"),
+        ]);
+        mediaErrorType = MediaError;
         const { db, auth } = firebaseServices();
         actions = createMediaActions({
           db, storage: createR2(), bucket: process.env.R2_PRIVATE_BUCKET,
@@ -61,7 +64,7 @@ export default {
       }
       return response(await actions(body, request.headers.get("authorization")));
     } catch (error) {
-      if (error instanceof MediaError) return response({ error: error.message }, error.status);
+      if (mediaErrorType && error instanceof mediaErrorType) return response({ error: error.message }, error.status);
       // Storage SDK errors can include object paths. Keep request data and credentials out of logs.
       console.error("Gallery media request failed", error.name, error.$metadata?.httpStatusCode);
       return response({ error: "Media is temporarily unavailable. Please retry." }, 503);

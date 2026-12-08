@@ -23,7 +23,7 @@
     "dayschedule-widget": "^1.2.8",
     "embla-carousel-wheel-gestures": "^8.1.0",
     "firebase": "^12.13.0",
-    "firebase-admin": "^14.5.1",
+    "firebase-admin": "^13.8.0",
     "heic-decode": "^2.1.0",
     "jszip": "^3.10.1",
     "react": "^19.1.1",
