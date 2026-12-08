@@ -28,6 +28,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import "../Style/Book.css";
+import { publicBackground } from "../publicMediaClient";
 
 function Book() {
   const [now, setNow] = useState(() => new Date());
@@ -207,7 +208,10 @@ function Book() {
   };
 
   return (
-    <section className="booking-container">
+    <section className="booking-container" style={{
+      "--booking-image": publicBackground("booking"),
+      "--booking-intro-image": publicBackground("monochrome-slide"),
+    }}>
       <Container size="lg">
         <Paper
           p={{ base: "xl", md: "2rem" }}

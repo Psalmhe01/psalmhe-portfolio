@@ -10,7 +10,7 @@ import "../../Style/ProjectPage.css";
 
 const photoNumber = (index) => String(index + 1).padStart(2, "0");
 
-function LightboxPhoto({ src, alt }) {
+function LightboxPhoto({ src, alt, downloadUrl }) {
   const [status, setStatus] = useState("loading");
 
   return (
@@ -21,7 +21,7 @@ function LightboxPhoto({ src, alt }) {
       {status === "error" && (
         <div className="project-lightbox__status" role="status">
           <p>This photograph couldn’t be loaded.</p>
-          <a href={src} target="_blank" rel="noreferrer">Open original photograph</a>
+          <a href={downloadUrl || src} target="_blank" rel="noreferrer">Open original photograph</a>
         </div>
       )}
       <img
@@ -135,7 +135,7 @@ export default function ProjectLightbox({
                 <IconChevronLeft size={24} />
               </button>
               <figure className="project-lightbox__figure">
-                <LightboxPhoto key={src} src={src} alt={`${project.title}, photograph ${index + 1} of ${images.length}`} />
+                <LightboxPhoto key={src} src={src} downloadUrl={currentPhoto?.downloadUrl} alt={`${project.title}, photograph ${index + 1} of ${images.length}`} />
               </figure>
               <button type="button" className="project-lightbox__control project-lightbox__next" onClick={() => move(1)} aria-label="Next photograph" disabled={images.length < 2}>
                 <IconChevronRight size={24} />
@@ -154,7 +154,7 @@ export default function ProjectLightbox({
                   <IconDownload size={17} /><span>{downloadBusy ? "Preparing download…" : "Download photograph"}</span>
                 </button>
               ) : (
-                <a href={src.replace("/upload/", "/upload/fl_attachment/")} download={`${project.title}-${index + 1}.jpg`} className="project-lightbox__download">
+                <a href={currentPhoto?.downloadUrl || src} download={currentPhoto?.filename || `${project.title}-${index + 1}.jpg`} className="project-lightbox__download">
                   <IconDownload size={17} /><span>Download photograph</span>
                 </a>
               )}
@@ -166,7 +166,7 @@ export default function ProjectLightbox({
             <nav className="project-lightbox__thumbnails" aria-label="Choose a photograph" ref={thumbnailStripRef}>
               {images.map((image, i) => (
                 <button key={`${image}-${i}`} type="button" className="project-lightbox__thumbnail" aria-label={`View photograph ${i + 1}`} aria-current={i === index ? "true" : undefined} onClick={() => onSelect(i)}>
-                  <img src={photoItems?.[i]?.thumbnailUrl || image.replace("/upload/", "/upload/c_fill,w_144,h_144,q_auto,f_auto/")} alt="" loading="lazy" draggable={false} />
+                  <img src={photoItems?.[i]?.thumbnailUrl || image} alt="" loading="lazy" draggable={false} />
                   <span>{photoNumber(i)}{selectedPhotoIds?.has(photoItems?.[i]?.publicId) ? " ✓" : ""}</span>
                 </button>
               ))}

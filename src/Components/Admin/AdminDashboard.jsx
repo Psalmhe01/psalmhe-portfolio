@@ -2,6 +2,7 @@
 
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../Context/AuthContext.jsx";
+import { publicBackground } from "../../publicMediaClient";
 import {
   AppShell,
   Group,
@@ -86,8 +87,7 @@ export default function AdminDashboard() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage:
-              "url('https://res.cloudinary.com/dwzx3jib2/image/upload/v1779189503/galleries/psalmhe-images/ej1d4kgglcvtermouajq.jpg')",
+            backgroundImage: publicBackground("booking"),
             backgroundSize: "cover",
             backgroundPosition: "center",
             filter: "blur(6px) brightness(40%)",

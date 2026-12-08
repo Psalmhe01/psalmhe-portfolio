@@ -2,19 +2,21 @@ import { useState, useEffect, useRef } from "react";
 import { db } from "../firebase";
 import { doc, collection, onSnapshot } from "firebase/firestore";
 import { openGallery, createGalleryRecord, updateGalleryRecord, removeGalleryPhoto, removeGallery } from "../galleryStore";
+import useGalleryMedia from "./useGalleryMedia";
 
 export function slugify(str) {
   return str.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 const adminGallery = snapshot => ({ ...snapshot.data(), id: snapshot.id, slug: snapshot.id, needsMigration: !snapshot.data().access });
 export function useGallery(slug, admin = false) {
-  const [gallery, setGallery] = useState(null);
+  const [record, setGallery] = useState(null);
+  const [accessKey, setAccessKey] = useState(null);
   const [loading, setLoading] = useState(admin);
   const [error, setError] = useState(null);
   const generation = useRef(0);
   useEffect(() => {
     generation.current++;
-    setGallery(null); setError(null); setLoading(admin);
+    setGallery(null); setAccessKey(null); setError(null); setLoading(admin);
     if (!admin || !slug) return;
     const unsubscribe = onSnapshot(doc(db, "galleries", slug), snapshot => {
       if (snapshot.exists()) { setGallery(adminGallery(snapshot)); setError(null); }
@@ -23,11 +25,15 @@ export function useGallery(slug, admin = false) {
     }, () => { setError("Unable to load gallery."); setLoading(false); });
     return () => { generation.current++; unsubscribe(); };
   }, [slug, admin]);
-  return { gallery, loading, error, updateGallery, deletePhoto: deletePhotoFromGallery,
+  const media = useGalleryMedia(record?.slug === slug ? record : null, accessKey, admin);
+  return { ...media, access: { key: accessKey, admin }, loading, error, updateGallery, deletePhoto: deletePhotoFromGallery,
     unlock: async password => {
       const current = generation.current;
       const result = await openGallery(slug, password);
-      if (current === generation.current) setGallery(result);
+      if (current === generation.current) {
+        setGallery(result.gallery);
+        setAccessKey(result.key);
+      }
     }
   };
 }

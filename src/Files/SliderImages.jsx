@@ -1,33 +1,33 @@
-const cloudinary = (folder, name) => `https://res.cloudinary.com/dwzx3jib2/image/upload/galleries/${folder}/${name}`;
+import { publicImage } from "../publicMediaClient";
 
 const Images = [
   {
-    image: cloudinary("AM", "AM1.jpg"),
+    image: publicImage("architecture-slide"),
     title: "Architectural Marvels",
   },
 
   {
-    image: cloudinary("CM", "CM1.jpg"),
+    image: publicImage("moments-slide"),
     title: "Captivating Moments",
   },
 
   {
-    image: cloudinary("CP","CP1_m5lpcy.jpg"),
+    image: publicImage("culture-slide"),
     title: "Cultural Portraits",
   },
 
   {
-    image: cloudinary("EP", "EP1_kk3szp.jpg"),
+    image: publicImage("portraits-slide"),
     title: "Enigmatic Portraits",
   },
 
   {
-    image: cloudinary("EPH", "EPH1_jyjy9m.jpg"),
+    image: publicImage("fashion-slide"),
     title: "Elegant Fashion Photography",
   },
 
   {
-    image: cloudinary("TM", "TM1_t27nxj.jpg"),
+    image: publicImage("monochrome-slide"),
     title: "Timeless Monochrome",
   },
 ];

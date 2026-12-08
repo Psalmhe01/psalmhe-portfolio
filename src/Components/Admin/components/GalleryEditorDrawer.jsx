@@ -23,8 +23,10 @@ import LivePreview from "./LivePreview";
 import CoverPanel from "./CoverPanel";
 import TypographyPanel from "./TypographyPanel";
 import GridPanel from "./GridPanel";
+import useGalleryMedia from "../../../Hooks/useGalleryMedia";
 
-export default function GalleryEditorDrawer({ gallery, onClose, onSaved }) {
+export default function GalleryEditorDrawer({ gallery: record, onClose, onSaved }) {
+  const { gallery, mediaError } = useGalleryMedia(record, null, true);
   const [activeTab, setActiveTab] = useState("cover");
   const [viewport, setViewport] = useState("desktop");
   const [saving, setSaving] = useState(false);
@@ -44,21 +46,21 @@ export default function GalleryEditorDrawer({ gallery, onClose, onSaved }) {
   });
 
   useEffect(() => {
-    if (!gallery) return;
+    if (!record) return;
     setConfig({
-      coverStyle: gallery.coverStyle || "fullbleed",
-      coverHeight: gallery.coverHeight || "medium",
-      coverPhotoId: gallery.coverPhotoId || null,
-      overlayOpacity: gallery.overlayOpacity ?? 0.45,
-      titleFont: gallery.titleFont || "Cormorant Garamond",
-      titleSize: gallery.titleSize || "lg",
-      titleWeight: gallery.titleWeight || "300",
-      titleSpacing: gallery.titleSpacing ?? 0.05,
-      layout: gallery.layout || "masonry",
-      gridGap: gallery.gridGap || "sm",
-      gridCols: gallery.gridCols || 3,
+      coverStyle: record.coverStyle || "fullbleed",
+      coverHeight: record.coverHeight || "medium",
+      coverPhotoId: record.coverPhotoId || null,
+      overlayOpacity: record.overlayOpacity ?? 0.45,
+      titleFont: record.titleFont || "Cormorant Garamond",
+      titleSize: record.titleSize || "lg",
+      titleWeight: record.titleWeight || "300",
+      titleSpacing: record.titleSpacing ?? 0.05,
+      layout: record.layout || "masonry",
+      gridGap: record.gridGap || "sm",
+      gridCols: record.gridCols || 3,
     });
-  }, [gallery]);
+  }, [record]);
 
   useEffect(() => {
     FONT_OPTIONS.forEach((f) => loadGoogleFont(f.value));
@@ -177,6 +179,7 @@ export default function GalleryEditorDrawer({ gallery, onClose, onSaved }) {
         </ActionIcon>
       </Box>
 
+      {mediaError && <Text c="red" role="status" px="md">{mediaError}</Text>}
       <Box style={{ flex: 1, display: "flex", overflow: "hidden" }}>
         <Box
           style={{

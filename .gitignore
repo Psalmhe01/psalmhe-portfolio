@@ -47,3 +47,8 @@ shh-key.pub
 
 # Local reference projects
 /src/Refs/
+
+# Local migration secrets and checkpoints
+/.r2-migration.json
+/.r2-migration.json.tmp
+/.env.r2

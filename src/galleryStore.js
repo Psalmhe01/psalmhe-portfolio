@@ -1,14 +1,15 @@
 import { doc, getDoc, runTransaction, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db, auth } from "./firebase";
 import { isAdminUser } from "./adminAccess";
-import { newGalleryKey, encryptGallery, decryptGallery } from "./galleryCrypto";
+import { newGalleryKey, encryptGallery, unlockGallery } from "./galleryCrypto";
+import { mediaRequest, useR2Uploads } from "./mediaClient";
 function admin() { if (!isAdminUser(auth.currentUser)) throw Error("Photographer access required."); }
 function slugValue(slug) { if (!/^[a-z0-9][a-z0-9-]{0,98}$/.test(slug || "")) throw Error("Invalid gallery link."); return slug; }
 export async function openGallery(slug, password) {
   slugValue(slug);
   const snapshot = await getDoc(doc(db, "galleryShares", slug));
   if (!snapshot.exists()) throw Error("Unable to unlock. Check the password or contact the photographer.");
-  return decryptGallery(slug, password, snapshot.data());
+  return unlockGallery(slug, password, snapshot.data());
 }
 export async function createGalleryRecord({ slug, name, clientEmail, password }) {
   admin(); slugValue(slug);
@@ -55,11 +56,20 @@ export async function addGalleryPhotos(slug, photos) {
     photos: [...(gallery.photos || []), ...photos.filter(photo => !(gallery.photos || []).some(old => old.publicId === photo.publicId))] }));
 }
 export async function removeGalleryPhoto(slug, publicId) {
+  admin(); slugValue(slug);
+  if (useR2Uploads) return mediaRequest("delete-photo", slug, { photoId: publicId }, { admin: true });
+  const snapshot = await getDoc(doc(db, "galleries", slug));
+  if (snapshot.data()?.photos?.some(photo => photo.publicId === publicId && photo.mediaId)) {
+    return mediaRequest("delete-photo", slug, { photoId: publicId }, { admin: true });
+  }
   await changeGallery(slug, gallery => ({ ...gallery, photos: (gallery.photos || []).filter(photo => photo.publicId !== publicId),
     coverPhotoId: gallery.coverPhotoId === publicId ? null : gallery.coverPhotoId || null }));
 }
 export async function removeGallery(slug) {
   admin(); slugValue(slug);
+  if (useR2Uploads || (await getDoc(doc(db, "galleries", slug))).data()?.photos?.some(photo => photo.mediaId)) {
+    return mediaRequest("delete-gallery", slug, {}, { admin: true });
+  }
   const batch = writeBatch(db);
   batch.delete(doc(db, "galleries", slug));
   batch.delete(doc(db, "galleryShares", slug));

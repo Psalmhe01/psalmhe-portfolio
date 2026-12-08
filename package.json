@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1186.0",
+    "@aws-sdk/s3-request-presigner": "^3.1186.0",
     "@emailjs/browser": "^4.4.1",
     "@formspree/react": "^3.0.0",
     "@fortawesome/fontawesome-svg-core": "^7.1.0",
@@ -21,10 +23,13 @@
     "dayschedule-widget": "^1.2.8",
     "embla-carousel-wheel-gestures": "^8.1.0",
     "firebase": "^12.13.0",
+    "firebase-admin": "^14.5.1",
+    "heic-decode": "^2.1.0",
     "jszip": "^3.10.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.18.3",
+    "sharp": "^0.35.6",
     "web-vitals": "^2.1.4"
   },
   "scripts": {

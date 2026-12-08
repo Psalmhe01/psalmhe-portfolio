@@ -18,9 +18,16 @@ export function loadGoogleFont(family) {
 /**
  * Download a single photo
  */
-export async function downloadSinglePhoto(photo) {
+export async function downloadSinglePhoto(photo, getDownloadUrl = item => item.downloadUrl || item.url) {
   try {
-    const res = await fetch(photo.downloadUrl || photo.url);
+    const url = await getDownloadUrl(photo);
+    if (photo.mediaId) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.click();
+      return;
+    }
+    const res = await fetch(url);
     if (!res.ok) throw new Error("Photo unavailable");
     const blob = await res.blob();
     const a = document.createElement("a");
@@ -34,14 +41,14 @@ export async function downloadSinglePhoto(photo) {
 }
 
 /** Download the supplied photos as a ZIP (all photos or the chosen subset). */
-export async function downloadAllPhotosAsZip(galleryName, photos, { selected = false, onProgress } = {}) {
+export async function downloadAllPhotosAsZip(galleryName, photos, { selected = false, onProgress, getDownloadUrl } = {}) {
   if (!photos?.length) {
     notifications.show({ message: "No photos to download.", color: "yellow" });
     return;
   }
 
   try {
-    const { zip, successCount, failedPhotos } = await buildPhotoArchive(galleryName, photos, { onProgress });
+    const { zip, successCount, failedPhotos } = await buildPhotoArchive(galleryName, photos, { onProgress, getDownloadUrl });
     if (successCount === 0) {
       notifications.show({ message: "No photos could be downloaded. Please try again.", color: "red" });
       return;

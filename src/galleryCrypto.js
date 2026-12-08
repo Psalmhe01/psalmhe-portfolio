@@ -1,3 +1,5 @@
+import { photoFields } from "./mediaSchema.mjs";
+
 const encoder = new TextEncoder();
 export const ITERATIONS = 600000;
 const encode = (bytes) => {
@@ -10,8 +12,7 @@ export function sharedGallery(gallery) {
   const fields = ["slug", "name", "coverStyle", "coverHeight", "coverPhotoId", "overlayOpacity",
     "titleFont", "titleSize", "titleWeight", "titleSpacing", "layout", "gridGap", "gridCols"];
   const result = Object.fromEntries(fields.filter(key => gallery[key] !== undefined).map(key => [key, gallery[key]]));
-  result.photos = (gallery.photos || []).map(photo => Object.fromEntries(
-    ["publicId", "url", "thumbnailUrl", "filename", "width", "height"].filter(key => photo[key] !== undefined).map(key => [key, photo[key]])));
+  result.photos = (gallery.photos || []).map(photoFields);
   return result;
 }
 async function derive(password, salt) {
@@ -35,7 +36,7 @@ export async function encryptGallery(gallery, access) {
   if (ciphertext.length > 800000) throw Error("This gallery is too large. Split it into smaller galleries.");
   return { version: 1, salt: access.salt, iv: encode(iv), ciphertext };
 }
-export async function decryptGallery(slug, password, envelope) {
+export async function unlockGallery(slug, password, envelope) {
   try {
     if (envelope.version !== 1 || envelope.salt.length !== 24 || envelope.iv.length !== 16 ||
       typeof envelope.ciphertext !== "string" || envelope.ciphertext.length > 800000) throw Error();
@@ -44,6 +45,10 @@ export async function decryptGallery(slug, password, envelope) {
       key, decode(envelope.ciphertext));
     const gallery = JSON.parse(new TextDecoder().decode(plaintext));
     if (gallery.slug !== slug || !Array.isArray(gallery.photos)) throw Error();
-    return gallery;
+    return { gallery, key: encode(await crypto.subtle.exportKey("raw", key)) };
   } catch { throw Error("Unable to unlock. Check the password and try again."); }
+}
+
+export async function decryptGallery(slug, password, envelope) {
+  return (await unlockGallery(slug, password, envelope)).gallery;
 }

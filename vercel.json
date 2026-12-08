@@ -1,7 +1,10 @@
 {
+    "functions": {
+        "api/media.mjs": { "maxDuration": 120 }
+    },
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/((?!api/).*)",
             "destination": "/index.html"
         }
     ]

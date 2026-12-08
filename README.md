@@ -1,5 +1,7 @@
 # Psalmhe Portfolio .v1
 
+[Cloudinary to R2 migration runbook](docs/r2-migration.md)
+
 This is my personal portfolio website built with **React** and deployed on **Vercel**.
 
 ## 🖼️ Live Site

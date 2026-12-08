@@ -1,5 +1,6 @@
 import "../../Style/Body.css";
 import { heroPics } from "../../Files/HomeImage.jsx";
+import { publicBackground } from "../../publicMediaClient";
 import { Link } from "react-router-dom";
 import {
   Container,
@@ -14,7 +15,7 @@ import {
 
 function Welcome() {
   return (
-    <Box component="section" className="hero" id="welcome" py={100}>
+    <Box component="section" className="hero" id="welcome" py={100} style={{ "--welcome-image": publicBackground("welcome") }}>
       <Container size="xl">
         <Stack align="center" ta="center" gap="xl">
           <Title

@@ -16,6 +16,7 @@ import {
 } from "@tabler/icons-react";
 
 import ProjectLightbox from "./ProjectLightbox.jsx";
+import { loadPortfolioPhotos } from "../../publicMediaClient";
 
 function ProjectPage() {
   const { category } = useParams();
@@ -37,24 +38,15 @@ function ProjectPage() {
     setDynamicImages([]);
     setLoadError(false);
     if (!found?.tag) {
-      setDynamicImages(found?.image || []);
+      setDynamicImages((found?.image || []).map(url => ({ url })));
       setLoading(false);
       return () => controller.abort();
     }
 
     setLoading(true);
-    const cloudName = "dwzx3jib2";
-    fetch(`https://res.cloudinary.com/${cloudName}/image/list/${found.tag}.json`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Unable to load collection");
-        return response.json();
-      })
-      .then((data) => {
-        if (!Array.isArray(data.resources)) throw new Error("Invalid collection response");
-        const urls = data.resources.map((resource) =>
-          `https://res.cloudinary.com/${cloudName}/image/upload/v${resource.version}/${resource.public_id}.${resource.format}`,
-        );
-        if (!controller.signal.aborted) setDynamicImages(urls);
+    loadPortfolioPhotos(found.tag, controller.signal)
+      .then((photos) => {
+        if (!controller.signal.aborted) setDynamicImages(photos);
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoadError(true);
@@ -82,7 +74,7 @@ function ProjectPage() {
   }
 
   const descript = found.description;
-  const cover = dynamicImages[0];
+  const cover = dynamicImages[0]?.url;
   const projectName = found.title; // Use found.title for the project name
 
   // Logic for previous/next projects
@@ -122,8 +114,8 @@ function ProjectPage() {
       ) : (
         <Box className="page-images">
           {dynamicImages.map((item, i) => (
-            <button key={item} type="button" className="page-image-item" onClick={() => setCurrentIndex(i)} aria-label={`View ${projectName}, photograph ${i + 1}`}>
-              <img src={item} alt={`${projectName} ${i + 1}`} loading="lazy" decoding="async" />
+            <button key={item.url} type="button" className="page-image-item" onClick={() => setCurrentIndex(i)} aria-label={`View ${projectName}, photograph ${i + 1}`}>
+              <img src={item.gridUrl || item.url} alt={`${projectName} ${i + 1}`} loading="lazy" decoding="async" />
               <span className="page-image-caption" aria-hidden="true">
                 <span>{String(i + 1).padStart(2, "0")} / {projectName}</span>
                 <IconArrowsMaximize size={18} />
@@ -170,7 +162,8 @@ function ProjectPage() {
       </Box>
 
       <ProjectLightbox
-        images={dynamicImages}
+        images={dynamicImages.map(photo => photo.url)}
+        photoItems={dynamicImages}
         index={currentIndex}
         project={found}
         onClose={() => setCurrentIndex(null)}

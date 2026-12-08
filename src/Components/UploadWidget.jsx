@@ -4,8 +4,14 @@ import { IconUpload } from "@tabler/icons-react";
 import { addGalleryPhotos } from "../galleryStore";
 import { auth } from "../firebase";
 import { isAdminUser } from "../adminAccess";
+import { useR2Uploads } from "../mediaClient";
+import R2UploadWidget from "./R2UploadWidget";
 
 export default function UploadWidget({ gallerySlug }) {
+  return useR2Uploads ? <R2UploadWidget gallerySlug={gallerySlug} /> : <CloudinaryUploadWidget gallerySlug={gallerySlug} />;
+}
+
+function CloudinaryUploadWidget({ gallerySlug }) {
   const input = useRef(null);
   const pending = useRef([]);
   const [busy, setBusy] = useState(false);

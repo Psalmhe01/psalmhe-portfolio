@@ -4,6 +4,7 @@ import { isAdminUser } from "../../adminAccess";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useGallery } from "../../Hooks/useGallery.js";
+import { makeDownloadResolver } from "../../mediaClient";
 import {
   Center,
   Loader,
@@ -35,7 +36,7 @@ const EMPTY_PHOTOS = [];
 export default function GalleryPage({ isAdmin = false }) {
   const { slug } = useParams();
   const { user } = useAuth();
-  const { gallery, loading, error, updateGallery, deletePhoto, unlock } =
+  const { gallery, loading, error, updateGallery, deletePhoto, unlock, access, mediaError, mediaLoading, retryMedia } =
     useGallery(slug, isAdmin && isAdminUser(user));
 
   const [passwordInput, setPasswordInput] = useState("");
@@ -115,12 +116,12 @@ export default function GalleryPage({ isAdmin = false }) {
     downloadLockRef.current = true;
     setDownloadingPhoto(photo.publicId);
     try {
-      await downloadSinglePhoto(photo);
+      await downloadSinglePhoto(photo, makeDownloadResolver(slug, access, [photo]));
     } finally {
       downloadLockRef.current = false;
       setDownloadingPhoto(null);
     }
-  }, []);
+  }, [slug, access]);
 
   const handleDownloadBatch = async (type) => {
     if (downloadLockRef.current) return;
@@ -133,6 +134,7 @@ export default function GalleryPage({ isAdmin = false }) {
       await downloadAllPhotosAsZip(gallery.name, chosenPhotos, {
         selected: type === "selected",
         onProgress: setDownloadProgress,
+        getDownloadUrl: makeDownloadResolver(slug, access, chosenPhotos),
       });
     } finally {
       downloadLockRef.current = false;
@@ -272,6 +274,13 @@ export default function GalleryPage({ isAdmin = false }) {
   return (
     <Box className="client-gallery" style={{ background: bg, minHeight: "100vh", "--gallery-canvas": bg, "--gallery-ink": bg === "#0d0d0d" ? "#f1eee7" : "#34302a", "--gallery-muted": bg === "#0d0d0d" ? "#aaa69c" : "#70695f", color: "var(--gallery-ink)" }}>
       {isAdmin && gallery.needsMigration && <Text c="red" ta="center" p="md">Set a new password from Manage Galleries to enable client access.</Text>}
+      {mediaLoading && <Text ta="center" p="md" role="status">Loading gallery photographs…</Text>}
+      {mediaError && <Center p="md">
+        <Stack gap="xs" align="center">
+          <Text role="status">{mediaError}</Text>
+          <Button variant="light" onClick={retryMedia}>Retry photographs</Button>
+        </Stack>
+      </Center>}
       {/* Cover */}
       <GalleryCover gallery={gallery} isAdmin={isAdmin} />
 
